@@ -1,0 +1,52 @@
+@startuml horalis-c2
+!pragma charset UTF-8
+!include <C4/C4_Container>
+
+LAYOUT_TOP_DOWN()
+
+title C2 - Diagrama de Containers - Horalis
+
+Person(equipe_clinica, "Equipe da Clínica", "Recepção, profissionais e administradores da clínica.")
+Person(paciente, "Paciente", "Paciente atendido pela clínica.")
+
+System_Ext(app_paciente, "Aplicativo Mobile do Paciente", "Cliente mobile externo (iOS/Android) consumidor da API /api/v1.")
+System_Ext(whatsapp_cloud, "Meta WhatsApp Cloud API", "Graph API oficial da Meta para envio de templates WhatsApp.")
+System_Ext(twilio_sms, "Twilio", "API REST externa para envio de mensagens SMS.")
+System_Ext(sentry, "Sentry", "Serviço externo de rastreamento de erros e exceções.")
+
+System_Boundary(horalis_boundary, "Horalis") {
+    Container(nginx, "Servidor Web / Proxy Reverso", "Nginx 1.27 (atrás de AWS Load Balancer)", "Recebe tráfego HTTP/HTTPS, serve assets estáticos com gzip e encaminha requisições dinâmicas ao PHP-FPM.")
+    Container(app, "Aplicação Web e API (app)", "PHP 8.2-FPM, Laravel 10, Blade", "Monólito stateless que renderiza o painel web em Blade, expõe a API REST /api/v1 e o health check /health.")
+    Container(scheduler, "Agendador de Tarefas (scheduler)", "PHP 8.2 CLI, php artisan schedule:work", "Executa rotinas periódicas a cada 10 minutos (lembretes:enfileirar com withoutOverlapping).")
+    Container(worker, "Worker de Filas (worker)", "PHP 8.2 CLI, php artisan queue:work", "Consome assincronamente as filas notificacoes e default (tries=3, timeout=60s).")
+    ContainerDb(postgres, "Banco de Dados Principal", "PostgreSQL 16 (Amazon RDS)", "Armazena todas as clínicas em schema único (public) com coluna tenant_id, campos sensíveis cifrados e failed_jobs.")
+    ContainerDb(redis, "Armazenamento em Memória", "Redis 7.2 (Amazon ElastiCache)", "Mantém filas de jobs (DB 0), sessões web compartilhadas e cache/locks distribuídos (DB 1/0).")
+    ContainerDb(s3, "Armazenamento de Objetos", "Amazon S3 (S3Mock em dev)", "Bucket privado (horalis-anexos) para guarda criptografada de exames e documentos anexados.")
+}
+
+Rel(equipe_clinica, nginx, "Acessa o painel operacional e solicita upload/download de anexos", "HTTPS / HTML, Form, Cookie de Sessão")
+Rel(equipe_clinica, s3, "Baixa anexos clínicos após redirecionamento 302 da aplicação", "HTTPS GET (Presigned URL 10 min)")
+Rel(paciente, app_paciente, "Consulta horários e gerencia agendamentos", "Interface Mobile (iOS / Android)")
+Rel(app_paciente, nginx, "Autentica dispositivo e consome recursos de horários e agendamentos (/api/v1)", "HTTPS / REST JSON, Bearer Token")
+
+Rel(nginx, app, "Repassa requisições dinâmicas web e API", "FastCGI (TCP :9000)")
+
+Rel(app, postgres, "Lê e grava registros multi-tenant (tenant_id) e tokens Sanctum", "SQL / TCP (PDO pgsql :5432)")
+Rel(app, redis, "Lê e persiste sessões web e entradas de cache", "RESP / TCP (Predis :6379)")
+Rel(app, s3, "Envia arquivos de anexos e assina URLs temporárias de leitura", "HTTPS / AWS S3 REST API (Flysystem)")
+Rel(app, sentry, "Reporta exceções HTTP não tratadas e breadcrumbs", "HTTPS / JSON (Sentry SDK v4)")
+
+Rel(scheduler, postgres, "Consulta agendamentos ativos nas próximas 24h no fuso de cada clínica", "SQL / TCP (PDO pgsql :5432)")
+Rel(scheduler, redis, "Grava lock atômico de deduplicação no cache e enfileira jobs em notificacoes", "RESP / TCP (Predis :6379)")
+
+Rel(worker, redis, "Consome jobs EnviarLembreteAgendamento das filas notificacoes e default", "RESP / TCP (Predis :6379)")
+Rel(worker, postgres, "Carrega dados do agendamento, grava lembrete_enviado_em e persiste failed_jobs", "SQL / TCP (PDO pgsql :5432)")
+Rel(worker, whatsapp_cloud, "Envia lembrete primário por template para pacientes com opt-in", "HTTPS POST / JSON (Graph API v18.0, Bearer Token)")
+Rel(worker, twilio_sms, "Envia lembrete por SMS em fallback (sem opt-in ou erro na Meta)", "HTTPS POST / Form-Urlencoded (HTTP Basic Auth)")
+Rel(worker, sentry, "Reporta falhas não capturadas durante execução de jobs", "HTTPS / JSON (Sentry SDK v4)")
+
+Rel(whatsapp_cloud, paciente, "Entrega notificação de lembrete no celular", "Protocolo WhatsApp")
+Rel(twilio_sms, paciente, "Entrega notificação de lembrete na rede móvel", "SMS (E.164)")
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,69 @@
+@startuml horalis-c3
+!pragma charset UTF-8
+!include <C4/C4_Component>
+
+LAYOUT_TOP_DOWN()
+
+title C3 - Diagrama de Componentes - Container da Aplicação Laravel (Horalis)
+
+Container(nginx, "Servidor Web / Proxy Reverso", "Nginx 1.27", "Encaminha requisições HTTP web e /api/v1 via FastCGI.")
+ContainerDb(postgres, "Banco de Dados Principal", "PostgreSQL 16", "Schema único public com tenant_id, dados operacionais, tokens Sanctum e failed_jobs.")
+ContainerDb(redis, "Armazenamento em Memória", "Redis 7.2", "Sessões web, cache, locks atômicos e fila notificacoes.")
+ContainerDb(s3, "Armazenamento de Objetos", "Amazon S3", "Bucket privado horalis-anexos.")
+
+System_Ext(whatsapp_cloud, "Meta WhatsApp Cloud API", "Envio de templates WhatsApp.")
+System_Ext(twilio_sms, "Twilio", "Envio de mensagens SMS.")
+System_Ext(sentry, "Sentry", "Monitoramento externo de exceções.")
+
+Container_Boundary(app_container, "Aplicação Laravel 10 (Base compartilhada por app, worker e scheduler)") {
+    Component(tenancy_middleware, "Contexto e Escopo Multi-Tenant", "IdentificarTenant, TenantContext, BelongsToTenant, TenantScope", "Identifica a clínica pelo usuário de sessão ou dono do token Sanctum e filtra queries por tenant_id.")
+    Component(web_layer, "Controllers Web & Views Blade", "LoginController, AgendaController, AgendamentoController, PacienteController, ProfissionalController, AnexoController, ListaEsperaController", "Renderiza o painel HTML da clínica, gerencia autenticação por sessão e fluxos operacionais.")
+    Component(api_layer, "Controllers da API REST v1", "Api\\V1\\AuthController, HorarioController, AgendamentoController, AgendamentoResource", "Autentica pacientes via Sanctum e expõe horários livres, listagem, marcação, reagendamento e cancelamento.")
+    Component(agenda_service, "Serviço de Disponibilidade", "App\\Agenda\\Disponibilidade", "Centraliza cálculo de horários livres, verificação de sobreposição e bloqueios/feriados para painel e API.")
+    Component(status_events, "Eventos de Mudança de Status", "AgendamentoStatusAlterado, RegistrarMudancaDeStatus, AvisarListaEspera", "Registra trilha de auditoria em log e marca avisado_em na lista de espera em cancelamentos.")
+    Component(anexos_service, "Serviço de Armazenamento de Anexos", "App\\Anexos\\ArmazenamentoAnexos", "Grava arquivos por tenant/agendamento no S3 e emite URLs pré-assinadas válidas por 10 minutos.")
+    Component(crypto_service, "Criptografia e Índice Cego de CPF", "Eloquent Encrypted Cast, App\\Criptografia\\HashCpf, App\\Rules\\Cpf", "Cifra CPF e notas clínicas (AES-256) e calcula hash HMAC-SHA256 determinístico para busca exata.")
+    Component(lembretes_module, "Motor e Canais de Lembretes", "EnfileirarLembretes, EnviarLembreteAgendamento, FabricaDeCanais, CanalComFallback, WhatsAppCloud, SmsTwilio, LogCanal", "Seleciona consultas das próximas 24h, enfileira jobs e envia por WhatsApp com fallback automático para SMS.")
+    Component(cli_reports, "Comandos Operacionais CLI", "RelatorioFaltas, CriptografarDadosPacientes", "Gera relatório mensal de taxa de faltas por profissional e converte registros legados para formato criptografado.")
+    Component(eloquent_models, "Modelos de Domínio (Eloquent ORM)", "Tenant, User, Paciente, Agendamento, Profissional, Servico, Disponibilidade, Bloqueio, Anexo, ListaEspera", "Entidades de negócio, relacionamentos, casts criptográficos e integração HasApiTokens do Sanctum.")
+    Component(exception_handler, "Handler Global de Exceções", "App\\Exceptions\\Handler", "Captura exceções não tratadas em requisições HTTP ou comandos/jobs e reporta ao Sentry.")
+}
+
+Rel(nginx, web_layer, "Roteia requisições do painel (/login, /agenda, /pacientes, /anexos, /health)", "FastCGI")
+Rel(nginx, api_layer, "Roteia requisições mobile (/api/v1/*)", "FastCGI")
+
+Rel(web_layer, tenancy_middleware, "Autentica sessão e ativa clínica no TenantContext")
+Rel(api_layer, tenancy_middleware, "Valida Bearer token Sanctum e ativa clínica no TenantContext")
+Rel(web_layer, redis, "Lê e persiste dados de sessão web", "RESP")
+
+Rel(web_layer, agenda_service, "Valida bloqueios, feriados e conflitos ao criar agendamento")
+Rel(api_layer, agenda_service, "Consulta horários livres e valida conflitos com lock transacional")
+Rel(web_layer, anexos_service, "Faz upload de exames e obtém URL temporária de download")
+Rel(web_layer, crypto_service, "Valida CPF e pesquisa pacientes por cpf_hash")
+
+Rel(agenda_service, eloquent_models, "Consulta disponibilidades, bloqueios e agendamentos ocupados")
+Rel(web_layer, eloquent_models, "Executa leituras e escritas do painel")
+Rel(api_layer, eloquent_models, "Emite tokens Sanctum e manipula agendamentos do paciente")
+Rel(cli_reports, eloquent_models, "Agrega estatísticas de faltas e recriptografa registros")
+
+Rel(eloquent_models, tenancy_middleware, "Aplica filtro global tenant_id via BelongsToTenant / TenantScope")
+Rel(eloquent_models, crypto_service, "Cifra/decifra cpf e notas_clinicas e atualiza cpf_hash ao salvar")
+Rel(eloquent_models, status_events, "Despacha AgendamentoStatusAlterado em alterarStatus()")
+Rel(status_events, eloquent_models, "Atualiza avisado_em nas entradas elegíveis de ListaEspera")
+
+Rel(anexos_service, s3, "Armazena objetos e gera temporaryUrl (10 min)", "HTTPS / S3 API")
+Rel(anexos_service, eloquent_models, "Registra metadados em Anexo")
+
+Rel(lembretes_module, eloquent_models, "Seleciona agendamentos elegíveis e marca lembrete_enviado_em")
+Rel(lembretes_module, redis, "Controla lock de deduplicação e despacha/consome fila notificacoes", "RESP")
+Rel(lembretes_module, whatsapp_cloud, "Envia template primário para pacientes com aceita_whatsapp", "HTTPS JSON")
+Rel(lembretes_module, twilio_sms, "Envia SMS em fallback", "HTTPS Form")
+
+Rel(eloquent_models, postgres, "Executa queries SQL e transações", "PDO pgsql")
+Rel(web_layer, exception_handler, "Encaminha exceções não tratadas do painel")
+Rel(api_layer, exception_handler, "Encaminha exceções não tratadas da API")
+Rel(lembretes_module, exception_handler, "Encaminha falhas não recuperadas de envio")
+Rel(exception_handler, sentry, "Envia exceções não tratadas", "HTTPS JSON")
+
+SHOW_LEGEND()
+@enduml

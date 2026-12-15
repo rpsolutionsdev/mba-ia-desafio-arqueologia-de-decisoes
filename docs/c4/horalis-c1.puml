@@ -1,0 +1,31 @@
+@startuml horalis-c1
+!pragma charset UTF-8
+!include <C4/C4_Context>
+
+LAYOUT_LEFT_RIGHT()
+
+title C1 - Diagrama de Contexto do Sistema - Horalis
+
+Person(equipe_clinica, "Equipe da Clínica", "Recepcionistas, profissionais de saúde e administradores que operam a agenda, pacientes, anexos e lista de espera pelo navegador.")
+Person(paciente, "Paciente", "Pessoa atendida pela clínica que consulta horários, marca, reagenda ou cancela consultas pelo aplicativo mobile e recebe lembretes.")
+
+System(horalis, "Horalis", "Plataforma SaaS multi-tenant de agendamento para clínicas, com painel web operacional, API REST para o aplicativo do paciente e envio automático de lembretes.")
+
+System_Ext(app_paciente, "Aplicativo Mobile do Paciente", "Aplicativo iOS/Android externo ao repositório que consome a API /api/v1 da Horalis.")
+System_Ext(whatsapp_cloud, "Meta WhatsApp Cloud API", "Plataforma oficial da Meta utilizada como canal principal para envio de lembretes de consulta por template.")
+System_Ext(twilio_sms, "Twilio", "Provedor externo de mensageria utilizado como canal de fallback para envio de lembretes de consulta por SMS.")
+System_Ext(sentry, "Sentry", "Plataforma SaaS externa para monitoramento, agrupamento e alerta de exceções não tratadas.")
+
+Rel(equipe_clinica, horalis, "Gerencia agenda, pacientes, status, anexos clínicos e lista de espera via painel web")
+Rel(paciente, app_paciente, "Consulta horários livres e marca, reagenda ou cancela consultas")
+Rel(app_paciente, horalis, "Autentica paciente e consome endpoints de horários e agendamentos (/api/v1)")
+
+Rel(horalis, whatsapp_cloud, "Dispara lembretes automáticos de consulta (canal primário para pacientes com opt-in)")
+Rel(horalis, twilio_sms, "Dispara lembretes automáticos de consulta por SMS (fallback sem opt-in ou em falha do WhatsApp)")
+Rel(whatsapp_cloud, paciente, "Entrega lembrete de consulta via WhatsApp")
+Rel(twilio_sms, paciente, "Entrega lembrete de consulta via SMS")
+
+Rel(horalis, sentry, "Envia telemetria de exceções não tratadas e breadcrumbs de execução")
+
+SHOW_LEGEND()
+@enduml
