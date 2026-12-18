@@ -16,7 +16,7 @@ Onde as fontes comprovam o que foi feito mas não registram o motivo ou as alter
 | [ADR-004](./ADR-004-envio-sincrono-de-lembretes-por-email-via-cron.md) | 2019-06-04 | Envio síncrono de lembretes por e-mail via tarefa agendada no cron | `Superseded` | Substituída pela [ADR-006](./ADR-006-processamento-assincrono-com-filas-em-redis-e-worker.md) em 2020 |
 | [ADR-005](./ADR-005-monitoramento-de-excecoes-com-sentry.md) | 2019-09-10 | Monitoramento de exceções com Sentry | `Accepted` | Vigente (`Needs Input` sobre gatilho e alternativas em 2019) |
 | [ADR-006](./ADR-006-processamento-assincrono-com-filas-em-redis-e-worker.md) | 2020-02-12 | Processamento assíncrono com filas em Redis e worker dedicado | `Accepted` | Vigente; substitui a [ADR-004](./ADR-004-envio-sincrono-de-lembretes-por-email-via-cron.md) |
-| [ADR-007](./ADR-007-abstracao-de-canais-de-lembrete-e-adocao-de-sms-via-twilio.md) | 2020-03-10 | Abstração de canais de lembrete e adoção de SMS via Twilio | `Accepted` | Vigente; emendada pela [ADR-016](./ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-para-sms.md) (`Needs Input` sobre outros provedores SMS) |
+| [ADR-007](./ADR-007-abstracao-de-canais-de-lembrete-e-adocao-de-sms-via-twilio.md) | 2020-03-10 | Abstração de canais de lembrete e adoção de SMS via Twilio | `Accepted` | Vigente; emendada pela [ADR-015](./ADR-015-whatsapp-cloud-api-como-canal-principal-com-fallback-para-sms.md) (`Needs Input` sobre outros provedores SMS) |
 | [ADR-008](./ADR-008-api-rest-versionada-na-url-para-aplicativo-do-paciente.md) | 2021-02-17 | API REST versionada na URL para aplicativo do paciente | `Accepted` | Vigente (`Needs Input` sobre descarte da ideia inicial de GraphQL) |
 | [ADR-009](./ADR-009-autenticacao-da-api-do-paciente-com-laravel-sanctum.md) | 2021-02-17 | Autenticação da API do paciente com tokens opacos via Laravel Sanctum | `Accepted` | Vigente |
 | [ADR-010](./ADR-010-migracao-da-infraestrutura-de-vps-para-aws.md) | 2021-06-07 | Migração da infraestrutura de VPS única para serviços gerenciados na AWS | `Accepted` | Vigente (`Needs Input` sobre discussão prévia e alternativas de nuvem) |
@@ -24,8 +24,7 @@ Onde as fontes comprovam o que foi feito mas não registram o motivo ou as alter
 | [ADR-012](./ADR-012-sessoes-web-e-cache-centralizados-em-redis.md) | 2021-08-17 | Sessões web e cache centralizados em Redis | `Accepted` | Vigente (`Needs Input` sobre outros drivers de sessão distribuída) |
 | [ADR-013](./ADR-013-criptografia-em-nivel-de-campo-e-hash-hmac-para-cpf.md) | 2022-05-10 | Criptografia em nível de campo e índice cego HMAC para CPF | `Accepted` | Vigente; pré-condição LGPD para a [ADR-014](./ADR-014-multi-tenancy-em-schema-unico-com-tenant-id-e-escopo-global.md) |
 | [ADR-014](./ADR-014-multi-tenancy-em-schema-unico-com-tenant-id-e-escopo-global.md) | 2022-05-20 | Multi-tenancy em schema único com tenant_id e escopo global na aplicação | `Accepted` | Vigente; substitui a [ADR-003](./ADR-003-isolamento-multi-tenant-com-schema-por-clinica.md) e registra divergência entre fontes |
-| [ADR-015](./ADR-015-rejeicao-de-motor-de-busca-dedicado-com-meilisearch.md) | 2023-06-06 | Rejeição de motor de busca dedicado com Meilisearch e Laravel Scout | `Rejected` | Proposta testada em PoC de duas semanas e revertida |
-| [ADR-016](./ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-para-sms.md) | 2023-09-12 | WhatsApp Cloud API como canal principal de lembretes com fallback para SMS | `Accepted` | Vigente; emenda a [ADR-007](./ADR-007-abstracao-de-canais-de-lembrete-e-adocao-de-sms-via-twilio.md) |
+| [ADR-015](./ADR-015-whatsapp-cloud-api-como-canal-principal-com-fallback-para-sms.md) | 2023-09-12 | WhatsApp Cloud API como canal principal de lembretes com fallback para SMS | `Accepted` | Vigente; emenda a [ADR-007](./ADR-007-abstracao-de-canais-de-lembrete-e-adocao-de-sms-via-twilio.md) |
 
 ---
 
@@ -37,7 +36,6 @@ O diagrama abaixo representa exatamente todas as relações declaradas nos metad
 flowchart TD
     classDef accepted fill:#dcfce7,stroke:#166534,color:#14532d
     classDef superseded fill:#f3f4f6,stroke:#6b7280,color:#374151,stroke-dasharray: 5 5
-    classDef rejected fill:#fee2e2,stroke:#991b1b,color:#7f1d1d
 
     ADR001["ADR-001: PostgreSQL<br/>(2019-04-01 • Accepted)"]:::accepted
     ADR002["ADR-002: Monólito Laravel + Blade<br/>(2019-04-02 • Accepted)"]:::accepted
@@ -53,15 +51,14 @@ flowchart TD
     ADR012["ADR-012: Sessões e cache em Redis<br/>(2021-08-17 • Accepted)"]:::accepted
     ADR013["ADR-013: Criptografia de campo + HMAC CPF<br/>(2022-05-10 • Accepted)"]:::accepted
     ADR014["ADR-014: Schema único + tenant_id<br/>(2022-05-20 • Accepted)"]:::accepted
-    ADR015["ADR-015: Busca com Meilisearch<br/>(2023-06-06 • Rejected)"]:::rejected
-    ADR016["ADR-016: WhatsApp Cloud API + fallback SMS<br/>(2023-09-12 • Accepted)"]:::accepted
+    ADR015["ADR-015: WhatsApp Cloud API + fallback SMS<br/>(2023-09-12 • Accepted)"]:::accepted
 
     %% Substituições (Supersedes / Superseded by)
     ADR006 -->|supersedes| ADR004
     ADR014 -->|supersedes| ADR003
 
     %% Emendas (Amends / Amended by)
-    ADR016 -->|amends| ADR007
+    ADR015 -->|amends| ADR007
 
     %% Dependências (Depends on)
     ADR003 -->|depends on| ADR001
@@ -76,7 +73,6 @@ flowchart TD
     ADR002 <-->|relates to| ADR008
     ADR011 <-->|relates to| ADR012
     ADR013 <-->|relates to| ADR003
-    ADR015 <-->|relates to| ADR001
 ```
 
 ---
@@ -148,3 +144,11 @@ Durante a arqueologia do repositório e dos canais do Slack, vários eventos de 
   - **Estrutural — Não:** Automação de setup local, diretiva padrão de servidor HTTP e regras operacionais de calendário de equipe (evitar deploy às sextas ou em horário comercial) não alteram a arquitetura de software em produção.
   - **Evidente — Não:** Configurações autoexplicativas em `docker-compose.yml`, `docker/entrypoint.sh` e `docker/nginx/default.conf`.
   - **Estável — Não:** Ferramentas auxiliares de mock local e janelas operacionais mudam sem custo arquitetural.
+
+### 9. Prova de conceito temporária de busca de pacientes com Laravel Scout e Meilisearch
+
+- **Evidências:** Commits da PoC `a08461fc0cb50af41cc54b34c174871369376799` (`2023-05-16`), `0494bd3dd45e5b63bbc1907479ce7c6f4a39c626` (`2023-05-16`) e `8629f57bfac93805951caaa655e00a959f5058b8` (`2023-05-18`), revertidos integralmente em `a9de541185860b5e164fdb14b2c329185673d6e7`, `307e5646c83b09b9c5473f5ad69b03268945080b` e `c99efbbac1a1724a64b197d73d141070b8cf849b` (`2023-06-06`); rastro `contexto/slack/geral.md` (`2023-05-09` a `2023-06-07`).
+- **Por que ficou de fora (Regra dos 3 Es):**
+  - **Estável — Não:** Tratou-se explicitamente de um teste exploratório de duas semanas (*"ok, mas é teste. duas semanas e a gente decide"*), revertido por completo na `main` sem jamais se tornar uma escolha consolidada.
+  - **Estrutural — Não:** Após os três `git revert` e o desligamento do contêiner em junho de 2023, nenhum serviço, pacote ou acoplamento restou na arquitetura, que continuou usando `ILIKE` no PostgreSQL ([ADR-001](./ADR-001-adocao-do-postgresql-como-banco-de-dados-relacional.md)).
+  - **Evidente — Não:** Como a tentativa temporária não existe no código atual (`HEAD`), não há componente vigente cuja presença exija ADR para orientar quem trabalha na base hoje.

@@ -2,7 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2019-04-01
-- **Relates to:** [ADR-015: Rejeição de motor de busca dedicado com Meilisearch e Laravel Scout](./ADR-015-rejeicao-de-motor-de-busca-dedicado-com-meilisearch.md)
 
 ## Contexto e Problema
 
@@ -34,7 +33,7 @@ Adotar o **PostgreSQL** como banco de dados relacional único da aplicação (`D
 ### Positivas
 
 - Viabilizou imediatamente, no dia seguinte (`2019-04-02`), a estratégia inicial de isolamento multi-tenant baseada em múltiplos schemas nativos dentro de um mesmo banco e manipulação de `search_path` (ver [ADR-003](./ADR-003-isolamento-multi-tenant-com-schema-por-clinica.md)).
-- Permitiu manter a busca textual de pacientes por nome via operador `ILIKE` diretamente no banco relacional mesmo com clínicas de até 30 mil pacientes, evitando a manutenção de um motor de busca externo (ver [ADR-015](./ADR-015-rejeicao-de-motor-de-busca-dedicado-com-meilisearch.md)).
+- Permitiu manter a busca textual de pacientes por nome via operador `ILIKE` diretamente no banco relacional mesmo com clínicas de até 30 mil pacientes, evitando a manutenção de um motor de busca externo.
 - Manteve estabilidade ao longo de todo o ciclo de vida do sistema (evoluindo da versão 11 até a versão 16 no ambiente Docker sem mudança de tecnologia base).
 
 ### Negativas

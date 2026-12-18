@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2020-03-10
-- **Amended by:** [ADR-016: WhatsApp Cloud API como canal principal de lembretes com fallback para SMS](./ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-para-sms.md)
+- **Amended by:** [ADR-015: WhatsApp Cloud API como canal principal de lembretes com fallback para SMS](./ADR-015-whatsapp-cloud-api-como-canal-principal-com-fallback-para-sms.md)
 - **Depends on:** [ADR-006: Processamento assíncrono com filas em Redis e worker dedicado](./ADR-006-processamento-assincrono-com-filas-em-redis-e-worker.md)
 
 ## Contexto e Problema
@@ -50,11 +50,11 @@ Introduzir a interface `App\Lembretes\CanalLembrete` injetada via container de d
 ### Positivas
 
 - Viabilizou a substituição imediata do e-mail por SMS em março de 2020 com impacto mínimo no pipeline de filas.
-- Em setembro de 2023, a abstração `CanalLembrete` comprovou seu valor arquitetural: a entrada do WhatsApp Cloud API com fallback automático para SMS (`CanalComFallback`) foi implementada sem alterar a estrutura do job `EnviarLembreteAgendamento` (emenda registrada na [ADR-016](./ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-para-sms.md)).
+- Em setembro de 2023, a abstração `CanalLembrete` comprovou seu valor arquitetural: a entrada do WhatsApp Cloud API com fallback automático para SMS (`CanalComFallback`) foi implementada sem alterar a estrutura do job `EnviarLembreteAgendamento` (emenda registrada na [ADR-015](./ADR-015-whatsapp-cloud-api-como-canal-principal-com-fallback-para-sms.md)).
 
 ### Negativas
 
-- Custo recorrente por SMS enviado e taxa residual de faltas ainda relevante (18% medida no piloto de 2023), o que levou posteriormente o SMS a passar de canal único para canal de fallback do WhatsApp ([ADR-016](./ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-para-sms.md)).
+- Custo recorrente por SMS enviado e taxa residual de faltas ainda relevante (18% medida no piloto de 2023), o que levou posteriormente o SMS a passar de canal único para canal de fallback do WhatsApp ([ADR-015](./ADR-015-whatsapp-cloud-api-como-canal-principal-com-fallback-para-sms.md)).
 - Dependência de chamadas HTTP síncronas à API externa do Twilio dentro do worker, exigindo calibração posterior de timeouts e retentativas.
 
 ## Evidências e Referências
